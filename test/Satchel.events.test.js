@@ -38,6 +38,7 @@ describe('Satchel: testing custom events', () => {
         _creation: null
       }),
       oldValue: null,
+      otherTab: false,
       storageArea: 'SessionStorage',
       url: null
     }
@@ -58,6 +59,7 @@ describe('Satchel: testing custom events', () => {
         expiry: null,
         _creation: null
       }),
+      otherTab: false,
       storageArea: 'SessionStorage',
       url: null
     }

@@ -36,7 +36,7 @@ A project which uses Satchel+Bindle extensively can be found here: [Signal-v-Noi
 Use `npm` to install Satchel from GitHub targeting a specific tag; drop everything after the hash if you just want the latest version.
 
 ```bash
-npm i https://github.com/bnjmnrsh/Satchel#0.2.4
+npm i https://github.com/bnjmnrsh/Satchel#0.3.0
 ```
 ---
 ## What is this? [↑](#table-of-contents)
@@ -142,7 +142,7 @@ See also the optional import [`tidyPocket()`](#tidypocket----arraynull), which r
 ---
 ## Satchel Events [↑](#table-of-contents)
 
-Satchel's [`set()`](#set---satchel-object) and [`bin()`](#bin---booleannull) methods emit `Satchel` custom events which largely mirror the properties of the [StorageEvent API](https://developer.mozilla.org/en-US/docs/Web/API/StorageEvent), albeit nested within the `e.detail` CustomEvent property. Unlike `StorageEvent`, which emits across browser tabs, `Satchel` events are limited to the current browser tab.
+Satchel's [`set()`](#set---satchel-object) and [`bin()`](#bin---booleannull) methods emit `Satchel` custom events which largely mirror the properties of the [StorageEvent API](https://developer.mozilla.org/en-US/docs/Web/API/StorageEvent), albeit nested within the `e.detail` CustomEvent property. By default, `Satchel` events are limited to the current browser tab. To also hear about changes made in other tabs, see [Events from other tabs](#events-from-other-tabs-).
 
 Basic Usage:
 ```javascript
@@ -164,6 +164,7 @@ The event emitted by the above code could look something like this:
   key: 'stcl.pocket.taco',
   newValue: '{"data":"a tasty treat","expiry":null,"_creation":1666013618656}',
   oldValue: null,
+  otherTab: false, // true if the change was made in another tab
   storageArea: 'SessionStorage',
   url: 'http://localhost:8080' // window.location.href
 }
@@ -172,6 +173,32 @@ The event emitted by the above code could look something like this:
 The `action` property indicates the `Satchel` method that fired the event.
 
 Additionally, the optional imports [`tidyPocket()`](#tidypocket----arraynull) and [`emptyPocket()`](#emptypocket----arraynull) emit events with details related to these operations. See [bindle.js](#optional-imports-in-bindlejs-) for details.
+
+### Events from other tabs [↑](#table-of-contents)
+
+Pages on the same origin share `localStorage`, so another tab can change an entry that your page is using. Call `Satchel.watchTabs()` once to receive those changes as `Satchel` events too:
+
+```javascript
+const stop = Satchel.watchTabs()
+
+window.addEventListener('Satchel', (e) => {
+  if (e.detail.otherTab) {
+    console.log(`${e.detail.url} changed ${e.detail.key}`)
+  }
+})
+
+stop() // stop watching
+```
+
+These events have the same properties as any other `set` or `bin` event, with `otherTab: true` and the `url` of the page that made the change.
+
+- Only entries saved by `Satchel` under the current `Satchel.stcl` prefix are reported.
+- Browsers only report a change when the stored value is different.
+- `tidyPocket()` and `emptyPocket()` arrive as a `bin` event for each entry they remove.
+- `localStorage.clear()` is not reported.
+- `sessionStorage` is not shared between tabs.
+
+> ⚠️ NOTE: If your listener saves to `Satchel`, check `e.detail.otherTab` first. Otherwise two open tabs can keep triggering each other.
 
 ---
 ## Satchel Instance Methods [↑](#table-of-contents)
@@ -210,6 +237,7 @@ A successful `bin()` operation emits the following event:
   key: 'stcl.pocket.taco',
   newValue: null,
   oldValue: '{"data":"a tasty treat","expiry":null,"_creation":1666013618656}',
+  otherTab: false,
   storageArea: 'SessionStorage',
   url: String(window.location.href)
 }
@@ -260,6 +288,7 @@ taco.set({ expiry: Date.now() + _24h })
   key: 'stcl.pocket.taco',
   newValue: '{"data":"a great snack","expiry":null,"_creation":1666013618656}',
   oldValue: '{"data":"a tasty treat","expiry":null,"_creation":1666013618656}',
+  otherTab: false,
   storageArea: 'SessionStorage',
   url: 'http://localhost:8080'
 }
@@ -303,6 +332,14 @@ Usage: `Satchel.getSatchel('taco', true, 'myPocket')`
 For when you want to use `Satchel` for its side effects only and don't need an instance returned. This is a thin wrapper around `new Satchel()`. See [How to use](#how-to-use-) for a full list of options.
 
 Usage: `Satchel.setKey('taco')`
+
+---
+
+### `Satchel.watchTabs() --> Function`
+
+Emits `Satchel` events for changes made in other tabs. Returns a function that stops watching. Calling it more than once has no extra effect. See [Events from other tabs](#events-from-other-tabs-).
+
+Usage: `const stop = Satchel.watchTabs()`
 
 ---
 ## Optional imports in bindle.js [↑](#table-of-contents)

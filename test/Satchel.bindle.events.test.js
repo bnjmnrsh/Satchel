@@ -36,6 +36,7 @@ describe('Satchel: testing custom events coming from bindle.', () => {
       remainingPocketKeys: 1,
       startingPocketKeys: 2,
       remainingKeysInStore: 1,
+      otherTab: false,
       storageArea: 'SessionStorage',
       url: null
     }
@@ -59,6 +60,7 @@ describe('Satchel: testing custom events coming from bindle.', () => {
       remainingPocketKeys: 0,
       startingPocketKeys: 2,
       remainingKeysInStore: 1,
+      otherTab: false,
       storageArea: 'SessionStorage',
       url: null
     }
