@@ -1,14 +1,16 @@
 import { Satchel } from '../src/Satchel'
 import { emptyPocket, tidyPocket, getAllPocketKeys } from '../src/bindle'
-import { expect, jest, test, describe } from '@jest/globals'
+import { expect, test, describe, beforeEach } from '@jest/globals'
 
-describe('Satchel: testing pocket cleanup methods exported from extras.js', () => {
+describe('Satchel: testing pocket cleanup methods exported from bindle.js', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
+    Satchel.stcl = 'stcl'
   })
 
   test('Test getAllPocketKeys() to retrieve all keys in a "pocket"', () => {
-    // create non pocket entries
+    // create non-pocket entries
     ;[...Array(10)].forEach((element, i) =>
       sessionStorage.setItem(`test-${i}`, 'test')
     )
@@ -20,7 +22,17 @@ describe('Satchel: testing pocket cleanup methods exported from extras.js', () =
     expect(pocketKeys.length).toEqual(10)
   })
 
-  test('Test getAllPocketKeys() to for custom "pocket" and Satchel.stcl in localStore', () => {
+  test('Test getAllPocketKeys() does not match other pockets with a shared prefix', () => {
+    new Satchel('item1', { data: 'a' }, false, 'taco')
+    new Satchel('item2', { data: 'b' }, false, 'taco-truck')
+
+    expect(getAllPocketKeys(false, 'taco')).toEqual(['stcl.taco.item1'])
+    expect(getAllPocketKeys(false, 'taco-truck')).toEqual([
+      'stcl.taco-truck.item2'
+    ])
+  })
+
+  test('Test getAllPocketKeys() for custom "pocket" and Satchel.stcl in localStore', () => {
     Satchel.stcl = 'test'
 
     // create pocket entries
@@ -32,13 +44,13 @@ describe('Satchel: testing pocket cleanup methods exported from extras.js', () =
     Satchel.stcl = 'stcl'
   })
 
-  test('Test getAllPocketKeys to return 0 when no items in pocket', () => {
+  test('Test getAllPocketKeys() to return 0 when no items in pocket', () => {
     const pocketKeys = getAllPocketKeys(false, 'false-pocket')
     expect(pocketKeys.length).toEqual(0)
   })
 
   test('Test emptyPocket() to remove all entries from a "pocket"', () => {
-    // create non pocket entries
+    // create non-pocket entries
     ;[...Array(10)].forEach((element, i) =>
       sessionStorage.setItem(`test-${i}`, 'test')
     )
@@ -57,8 +69,8 @@ describe('Satchel: testing pocket cleanup methods exported from extras.js', () =
     expect(emptyPocket()).toBe(null)
   })
 
-  test('Test tidyPocket() to remove a stale entry from a "pocket"', () => {
-    // create non pocket entries
+  test('Test tidyPocket() to remove stale entries from a "pocket"', () => {
+    // create non-pocket entries
     ;[...Array(10)].forEach((element, i) =>
       sessionStorage.setItem(`test-${i}`, 'test')
     )
@@ -83,6 +95,16 @@ describe('Satchel: testing pocket cleanup methods exported from extras.js', () =
     const tidy = tidyPocket(false, 'taco-truck')
     expect(sessionStorage.length).toEqual(11)
     expect(tidy).toStrictEqual([1, 11])
+  })
+
+  test('Test tidyPocket() returns accurate remaining count with custom Satchel.stcl prefix and expiry: 0', () => {
+    Satchel.stcl = 'custom'
+    new Satchel('expired-zero', { data: 'old', expiry: 0 }, false, 'menu')
+    new Satchel('fresh', { data: 'new', expiry: null }, false, 'menu')
+
+    const tidy = tidyPocket(false, 'menu', 'custom')
+    expect(tidy).toStrictEqual([1, 1])
+    Satchel.stcl = 'stcl'
   })
 
   test('Test tidyPocket() to return null when no items to prune', () => {

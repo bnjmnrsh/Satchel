@@ -1,8 +1,9 @@
 import { Satchel } from '../src/Satchel'
-import { expect, jest, test } from '@jest/globals'
+import { expect, test, beforeEach } from '@jest/globals'
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 test('Satchel: Set a key which is expired.', () => {
