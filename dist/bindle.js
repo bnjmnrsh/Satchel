@@ -74,8 +74,13 @@ function tidyPocket(local = false, pocket = 'pocket', stcl = 'stcl') {
   if (!pocketKeys.length) return null
 
   pocketKeys.forEach((key) => {
-    const item = JSON.parse(store.getItem(key));
-    if (!item || item.expiry == null || item.expiry - Date.now() > 0) return
+    let item;
+    try {
+      item = JSON.parse(store.getItem(key));
+    } catch {
+      return // Not written by Satchel, so leave it alone
+    }
+    if (item?.expiry == null || item.expiry - Date.now() > 0) return
     store.removeItem(key);
   });
 

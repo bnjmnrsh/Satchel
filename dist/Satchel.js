@@ -4,6 +4,8 @@
  */
 class Satchel {
   static _stcl
+  // Passed by getSatchel() in place of a cargo, to leave the stored entry as it is
+  static #KEEP = {}
   #pocketKey
   #store
   #settings
@@ -26,7 +28,7 @@ class Satchel {
     if (typeof key !== 'string') {
       throw new Error('Satchel: "key" must be a string.')
     }
-    if (!this.#isObject(cargo)) {
+    if (!Satchel.#isObject(cargo)) {
       throw new Error('Satchel: {cargo} must be an object.')
     }
     if (typeof local !== 'boolean') {
@@ -37,6 +39,8 @@ class Satchel {
     }
 
     this.#pocketKey = `${Satchel.stcl}.${pocket}.${key}`;
+    if (cargo === Satchel.#KEEP) return
+
     this.#settings = { data: undefined, expiry: undefined };
 
     cargo = { ...this.#settings, ...cargo };
@@ -80,7 +84,7 @@ class Satchel {
    * @return {Age|null} An age object representing the age of the current Store key.
    */
   age() {
-    const store = JSON.parse(this.#store.getItem(this.#pocketKey));
+    const store = Satchel.#parse(this.#store.getItem(this.#pocketKey));
     if (!store) return null
     return {
       age: Date.now() - store._creation,
@@ -115,12 +119,9 @@ class Satchel {
    * @returns {object|boolean|null} The stored cargo object, false if stale, or null if not found.
    */
   get(getStale = false) {
-    const item = this.#store.getItem(this.#pocketKey);
-    if (!item) return null
-    if ((this.isFresh() && !getStale) || getStale) {
-      return JSON.parse(item)
-    }
-    return false
+    const store = Satchel.#parse(this.#store.getItem(this.#pocketKey));
+    if (!store) return null
+    return getStale || this.isFresh() ? store : false
   }
 
   /**
@@ -134,7 +135,8 @@ class Satchel {
    */
   set({ data, expiry } = {}) {
     // Check if a key exists in store already
-    const existing = JSON.parse(this.#store.getItem(this.#pocketKey));
+    const oldValue = this.#store.getItem(this.#pocketKey);
+    const existing = Satchel.#parse(oldValue);
     // Allow data and expiry to be set independently
     data = data === undefined ? (existing?.data ?? null) : data;
     expiry = expiry === undefined ? (existing?.expiry ?? null) : expiry;
@@ -143,7 +145,7 @@ class Satchel {
       data !== null &&
       typeof data !== 'string' &&
       typeof data !== 'number' &&
-      !this.#isObject(data)
+      !Satchel.#isObject(data)
     ) {
       throw new Error(
         'Satchel.set({data}): must be either null or a number, string or object.'
@@ -158,7 +160,7 @@ class Satchel {
         'Satchel.set({expiry}): "expiry" must be null or a number.'
       )
     }
-    if (data && this.#isObject(data)) {
+    if (data && Satchel.#isObject(data)) {
       try {
         JSON.parse(JSON.stringify(data));
       } catch (e) {
@@ -178,7 +180,7 @@ class Satchel {
     Satchel.#emit({
       key: this.#pocketKey,
       newValue: JSON.stringify(temp),
-      oldValue: existing ? JSON.stringify(existing) : null,
+      oldValue,
       storageArea: Satchel.#storageAreaString(this.#store),
       action: 'set'
     });
@@ -191,7 +193,7 @@ class Satchel {
    * @returns {boolean|null} true if the item has not expired, false if expired, or null if the record doesn't exist.
    */
   isFresh() {
-    const store = JSON.parse(this.#store.getItem(this.#pocketKey));
+    const store = Satchel.#parse(this.#store.getItem(this.#pocketKey));
     if (!store) return null
     return store.expiry == null ? true : store.expiry - Date.now() > 0
   }
@@ -254,12 +256,32 @@ class Satchel {
    * @param {*} value The value to be checked
    * @returns {boolean}
    */
-  #isObject(value) {
-    return Boolean(value) && typeof value === 'object' && value.constructor === Object
+  static #isObject(value) {
+    return (
+      Boolean(value) &&
+      typeof value === 'object' &&
+      value.constructor === Object
+    )
+  }
+
+  /**
+   * Parse a stored entry.
+   *
+   * @param {string|null} item The stored string
+   * @returns {object|null} The entry, or null if it is missing or is not one of Satchel's
+   */
+  static #parse(item) {
+    try {
+      const entry = JSON.parse(item);
+      return Satchel.#isObject(entry) ? entry : null
+    } catch {
+      return null
+    }
   }
 
   /**
    * Returns an instance of Satchel associated with the given key, store, and pocket, or null if none is found.
+   * This only reads: it does not change the stored entry or emit an event.
    *
    * @param {string} key Key for the stored item
    * @param {boolean} [local=false] Specify sessionStorage (default) or localStorage
@@ -286,10 +308,9 @@ class Satchel {
 
     const pocketKey = `${Satchel.stcl}.${pocket}.${key}`;
     const store = local ? window.localStorage : window.sessionStorage;
-    const item = JSON.parse(store.getItem(pocketKey));
-    if (!item) return null
+    if (!Satchel.#parse(store.getItem(pocketKey))) return null
 
-    return new Satchel(key, item, local, pocket)
+    return new Satchel(key, Satchel.#KEEP, local, pocket)
   }
 
   /**

@@ -137,4 +137,19 @@ describe('Satchel: Test Satchel.set()', () => {
     expect(taco.isFresh()).toBe(false)
     expect(taco.age().expiry).toBe(0)
   })
+
+  test('Satchel.set() replaces an unreadable entry.', () => {
+    sessionStorage.setItem('stcl.pocket.taco', 'not json')
+    const taco = new Satchel('taco', { data: 'a tasty treat' })
+    expect(taco.get().data).toBe('a tasty treat')
+  })
+
+  test('get(), age() and isFresh() return null for an unreadable entry.', () => {
+    const taco = new Satchel('taco')
+    sessionStorage.setItem('stcl.pocket.taco', 'not json')
+    expect(taco.get()).toBe(null)
+    expect(taco.get(true)).toBe(null)
+    expect(taco.age()).toBe(null)
+    expect(taco.isFresh()).toBe(null)
+  })
 })

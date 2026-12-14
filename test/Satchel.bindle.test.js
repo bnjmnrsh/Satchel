@@ -110,4 +110,12 @@ describe('Satchel: testing pocket cleanup methods exported from bindle.js', () =
   test('Test tidyPocket() to return null when no items to prune', () => {
     expect(tidyPocket()).toBe(null)
   })
+
+  test('Test tidyPocket() skips unreadable entries and still removes stale ones', () => {
+    sessionStorage.setItem('stcl.pocket.broken', 'not json')
+    new Satchel('stale', { expiry: Date.now() - 1000 })
+
+    expect(tidyPocket()).toStrictEqual([1, 1])
+    expect(sessionStorage.getItem('stcl.pocket.broken')).toBe('not json')
+  })
 })

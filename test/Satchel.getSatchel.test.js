@@ -1,5 +1,5 @@
 import { Satchel } from '../src/Satchel'
-import { expect, test, describe, beforeEach } from '@jest/globals'
+import { expect, jest, test, describe, beforeEach } from '@jest/globals'
 
 describe('Satchel: Tests related to Satchel.getSatchel()', () => {
   beforeEach(() => {
@@ -44,4 +44,36 @@ describe('Satchel: Tests related to Satchel.getSatchel()', () => {
     const notThere = Satchel.getSatchel('burrito')
     expect(notThere).toBe(null)
   })
+
+  test('Satchel.getSatchel() only reads: the stored entry is unchanged and no event fires', () => {
+    new Satchel('taco', { data: 'a tasty treat', expiry: 5 })
+    const before = sessionStorage.getItem('stcl.pocket.taco')
+    const listener = jest.fn()
+
+    window.addEventListener('Satchel', listener)
+    Satchel.getSatchel('taco')
+    window.removeEventListener('Satchel', listener)
+
+    expect(listener).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('stcl.pocket.taco')).toBe(before)
+  })
+
+  test('Satchel.getSatchel() can be called from a Satchel event listener', () => {
+    const listener = jest.fn(() => Satchel.getSatchel('taco').get().data)
+
+    window.addEventListener('Satchel', listener)
+    Satchel.setKey('taco', { data: 'a tasty treat' })
+    window.removeEventListener('Satchel', listener)
+
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(listener).toHaveLastReturnedWith('a tasty treat')
+  })
+
+  test.each(['not json', '5', '[1]', 'null'])(
+    'Satchel.getSatchel() to return null for an entry Satchel did not write: %s',
+    (value) => {
+      sessionStorage.setItem('stcl.pocket.taco', value)
+      expect(Satchel.getSatchel('taco')).toBe(null)
+    }
+  )
 })
