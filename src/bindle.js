@@ -11,6 +11,7 @@
  * @property {number|null} detail.remainingPocketKeys The number of keys in the pocket after emptyPocket or tidyPocket
  * @property {number|null} detail.remainingKeysInStore The total number of keys remaining in the store
  * @property {string} detail.storageArea The type of Storage object
+ * @property {boolean} detail.otherTab Always false: other tabs see a "bin" event for each key instead
  * @property {string} detail.url The URL of the document whose key changed
  * @property {string} detail.action The name of the Satchel function emitting the event
  * @returns {boolean} Whether the event was not cancelled
@@ -22,7 +23,8 @@ function emitPocket(detail = {}) {
     remainingPocketKeys: null,
     startingPocketKeys: null,
     remainingKeysInStore: null,
-    storageArea: null
+    storageArea: null,
+    otherTab: false
   }
   detail = { ...required, ...detail }
   detail.url = window.location.href

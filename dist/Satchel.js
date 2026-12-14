@@ -1,4 +1,4 @@
-/* ! @preserve @bnjmnrsh/satchel v0.2.6 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
+/* ! @preserve @bnjmnrsh/satchel v0.3.0 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
 /**
  * A utility for managing the freshness of namespaced sessionStorage and localStorage entries.
  */
@@ -218,20 +218,22 @@ class Satchel {
    * @property {string|null} detail.newValue The updated value of the Storage key
    * @property {string|null} detail.oldValue The old value of the Storage key
    * @property {string} detail.storageArea The type of Storage object
-   * @property {string} detail.url The URL of the document whose key changed
    * @property {string} detail.action The name of the Satchel function emitting the event
+   * @property {boolean} detail.otherTab Whether the change was made in another tab
+   * @param {string} [url] The URL of the document that made the change, added as detail.url
    * @returns {boolean} Whether the event was not cancelled
    */
-  static #emit(detail = {}) {
+  static #emit(detail = {}, url = window.location.href) {
     const required = {
       key: null,
       newValue: null,
       oldValue: null,
       storageArea: null,
-      action: null
+      action: null,
+      otherTab: false
     };
     detail = { ...required, ...detail };
-    detail.url = window.location.href;
+    detail.url = url;
     const event = new CustomEvent('Satchel', {
       bubbles: true,
       cancelable: true,
@@ -327,6 +329,42 @@ class Satchel {
    */
   static setKey(key = null, cargo = {}, local = false, pocket = 'pocket') {
     new Satchel(key, cargo, local, pocket);
+  }
+
+  /**
+   * Emit Satchel events for changes that other tabs make to Satchel entries.
+   * Calling it more than once has no extra effect.
+   *
+   * @returns {function(): void} Call this to stop watching
+   */
+  static watchTabs() {
+    window.addEventListener('storage', Satchel.#onStorage);
+    return () => window.removeEventListener('storage', Satchel.#onStorage)
+  }
+
+  /**
+   * Re-emit a browser storage event as a Satchel event. Browsers only fire
+   * these in the pages that did not make the change.
+   *
+   * @param {StorageEvent} e The storage event
+   */
+  static #onStorage({ key, newValue, oldValue, storageArea, url }) {
+    if (!key?.startsWith(`${Satchel.stcl}.`)) return
+
+    const entry = Satchel.#parse(newValue ?? oldValue);
+    if (!entry || !('_creation' in entry)) return
+
+    Satchel.#emit(
+      {
+        key,
+        newValue,
+        oldValue,
+        storageArea: Satchel.#storageAreaString(storageArea),
+        action: newValue === null ? 'bin' : 'set',
+        otherTab: true
+      },
+      url
+    );
   }
 }
 
