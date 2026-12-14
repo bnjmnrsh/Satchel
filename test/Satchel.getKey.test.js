@@ -1,18 +1,19 @@
 import { Satchel } from '../src/Satchel'
-import { expect, jest, test } from '@jest/globals'
+import { expect, test, beforeEach } from '@jest/globals'
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
 })
 
-test('Create new instance of Satchel, and then retrieve the key\'s full namespace."', () => {
+test("Create new instance of Satchel, and then retrieve the key's full namespace.", () => {
   const KEY = 'taco'
   const DEFAULT_NAMESPACE = 'stcl.pocket'
   const satchel = new Satchel(KEY)
   expect(satchel.getKey()).toBe(`${DEFAULT_NAMESPACE}.${KEY}`)
 })
 
-test('Create new instance of Satchel with a custom Pocket, and then retrieve the key\'s full namespace."', () => {
+test("Create new instance of Satchel with a custom Pocket, and then retrieve the key's full namespace.", () => {
   const SATCHEL = 'stcl'
   const POCKET = 'taco'
   const KEY = 'chicken'

@@ -1,19 +1,20 @@
-/* ! @preserve @bnjmnrsh/satchel v0.2.6 | (c) 2024 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
+/* ! @preserve @bnjmnrsh/satchel v0.2.6 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
 /**
  * Tools for managing Satchel pockets.
  */
 
 /**
- * Emit custom event for Satchel pocket opperations.
+ * Emit custom event for Satchel pocket operations.
  *
- * @param {object} detail Event details
- * @property {string|null} detail.pocket name of the Storage pocket being cleaned
- * @property {number|null} detail.keysBefore then number of keys in the pocket before emptyPocket or tidyPocket
- * @property {number|null} detail.keysAfter then number of keys in the pocket after emptyPocket or tidyPocket
- * @property {string} detail.storageArea, the type of Storage object
- * @property {string} detail.url, the url of the document whoes key changed
- * @property {string} detail.action the name of the Satchel function emiting the event
- * @returns {CustomEvent} CustomEvent
+ * @param {object} [detail={}] Event details
+ * @property {string|null} detail.pocket Name of the Storage pocket being cleaned
+ * @property {number|null} detail.startingPocketKeys The number of keys in the pocket before emptyPocket or tidyPocket
+ * @property {number|null} detail.remainingPocketKeys The number of keys in the pocket after emptyPocket or tidyPocket
+ * @property {number|null} detail.remainingKeysInStore The total number of keys remaining in the store
+ * @property {string} detail.storageArea The type of Storage object
+ * @property {string} detail.url The URL of the document whose key changed
+ * @property {string} detail.action The name of the Satchel function emitting the event
+ * @returns {boolean} Whether the event was not cancelled
  */
 function emitPocket(detail = {}) {
   const required = {
@@ -35,93 +36,94 @@ function emitPocket(detail = {}) {
 }
 
 /**
- * Get the Storage type as a string 'localStorage' or 'sessionStorage'.
+ * Get the Storage type as a string: 'LocalStorage' or 'SessionStorage'.
  *
- * @param {object} Storage object
- * @returns {string} the Storage type as a string 'localStorage' or 'SessionStorage'
+ * @param {Storage} store Storage object
+ * @returns {string} The Storage type as a string: 'LocalStorage' or 'SessionStorage'
  */
 function storageAreaString(store) {
   return store === window.localStorage ? 'LocalStorage' : 'SessionStorage'
 }
 
 /**
- * Returns array of keys for a 'Pocket' namespace.
+ * Returns an array of keys for a 'pocket' namespace.
  *
- * @param {string} pocket namespace prefix, default 'pocket'
- * @param {boolean} local specify sessionStorage (default) or localStorage
- * @returns {array} array of Storage keys for the current pocket.
+ * @param {boolean} [local=false] Specify sessionStorage (default) or localStorage
+ * @param {string} [pocket='pocket'] Namespace prefix, default 'pocket'
+ * @param {string} [stcl='stcl'] Satchel prefix, default 'stcl'
+ * @returns {string[]} Array of Storage keys for the current pocket.
  */
 function getAllPocketKeys(local = false, pocket = 'pocket', stcl = 'stcl') {
   const store = local ? window.localStorage : window.sessionStorage;
+  const prefix = `${stcl}.${pocket}.`;
 
-  const allKeys = Object.keys(store)
-    .map((key) => {
-      return key.startsWith(stcl + '.' + pocket) ? key : ''
-    })
-    .filter((e) => {
-      return e
-    });
-
-  return Array.from(allKeys)
+  return Object.keys(store).filter((key) => key.startsWith(prefix))
 }
 
 /**
- *  Removes all expired items from a given 'pocket' namespace.
+ * Removes all expired items from a given 'pocket' namespace.
  *
- * @param {string} pocket namespace prefix, default 'pocket'
- * @param {boolean} local specify sessionStorage (default) or localStorage
- * @returns The number of items remaing in store that have yet to expire.
+ * @param {boolean} [local=false] Specify sessionStorage (default) or localStorage
+ * @param {string} [pocket='pocket'] Namespace prefix, default 'pocket'
+ * @param {string} [stcl='stcl'] Satchel prefix, default 'stcl'
+ * @returns {number[]|null} Tuple of [remainingPocketKeys, remainingKeysInStore], or null if no items were found.
  */
 function tidyPocket(local = false, pocket = 'pocket', stcl = 'stcl') {
   const store = local ? window.localStorage : window.sessionStorage;
   const pocketKeys = getAllPocketKeys(local, pocket, stcl);
   if (!pocketKeys.length) return null
 
-  Object.keys(pocketKeys).forEach((key) => {
-    const expiry = JSON.parse(store.getItem(pocketKeys[key])).expiry;
-    if (!expiry || expiry - Date.now() > 0) return null
-    store.removeItem(pocketKeys[key]);
+  pocketKeys.forEach((key) => {
+    let item;
+    try {
+      item = JSON.parse(store.getItem(key));
+    } catch {
+      return // Not written by Satchel, so leave it alone
+    }
+    if (item?.expiry == null || item.expiry - Date.now() > 0) return
+    store.removeItem(key);
   });
 
-  emitPocket(
-    {
-      action: 'tidyPocket',
-      pocket,
-      remainingPocketKeys: getAllPocketKeys(local, pocket, stcl).length,
-      remainingKeysInStore: store.length,
-      startingPocketKeys: pocketKeys.length,
-      storageArea: storageAreaString(store)
-    });
-  return [getAllPocketKeys(local, pocket).length, store.length]
+  const remainingPocketKeys = getAllPocketKeys(local, pocket, stcl);
+
+  emitPocket({
+    action: 'tidyPocket',
+    pocket,
+    remainingPocketKeys: remainingPocketKeys.length,
+    remainingKeysInStore: store.length,
+    startingPocketKeys: pocketKeys.length,
+    storageArea: storageAreaString(store)
+  });
+  return [remainingPocketKeys.length, store.length]
 }
 
 /**
  * Clears all items regardless of freshness from a given 'pocket' namespace.
  *
- * @param {boolean} local specify sessionStorage (default) or localStorage
- * @param {string} pocket namespace prefix, default 'pocket'
- * @returns {array|null} The number of pocket-keys remaing in store, which if sucessful should be [0, store.length].
+ * @param {boolean} [local=false] Specify sessionStorage (default) or localStorage
+ * @param {string} [pocket='pocket'] Namespace prefix, default 'pocket'
+ * @param {string} [stcl='stcl'] Satchel prefix, default 'stcl'
+ * @returns {number[]|null} The number of pocket-keys remaining in store, which if successful should be [0, store.length].
  */
 function emptyPocket(local = false, pocket = 'pocket', stcl = 'stcl') {
   const store = local ? window.localStorage : window.sessionStorage;
   const pocketKeys = getAllPocketKeys(local, pocket, stcl);
   if (!pocketKeys.length) return null
 
-  Object.keys(pocketKeys).forEach((key) => {
-    store.removeItem(pocketKeys[key]);
+  pocketKeys.forEach((key) => {
+    store.removeItem(key);
   });
 
   const remainingPocketKeys = getAllPocketKeys(local, pocket, stcl);
 
-  emitPocket(
-    {
-      action: 'emptyPocket',
-      pocket,
-      remainingPocketKeys: remainingPocketKeys.length,
-      remainingKeysInStore: store.length,
-      startingPocketKeys: pocketKeys.length,
-      storageArea: storageAreaString(store)
-    });
+  emitPocket({
+    action: 'emptyPocket',
+    pocket,
+    remainingPocketKeys: remainingPocketKeys.length,
+    remainingKeysInStore: store.length,
+    startingPocketKeys: pocketKeys.length,
+    storageArea: storageAreaString(store)
+  });
   return [remainingPocketKeys.length, store.length]
 }
 

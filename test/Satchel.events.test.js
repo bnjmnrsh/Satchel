@@ -1,49 +1,34 @@
-/*
-  Because Satchel.#emit is private, we can't use jest.spyOn, and we can't mock it,
-  as suggested by many articles like this one:
-  https://ilikekillnerds.com/2020/02/testing-event-listeners-in-jest-without-using-a-library/
-
-  We can, however, use jest-environment-jsdom to listen for CustomEvents on the window.
-  We can then use jest.fn() to mock the event response instead. In this case, our event payload
-  includes timestamps which presents a challenge, because after unwinding the returned Promise,
-  Jest does not provide methods for easy testing of individual property values, like we can with
-  `expect.objectContaining()`. Instead, we need to work with `.resolves.toReturnWith()`
-  to access the Promise response, and so we must test against a preconfigured object.
-  Because we can't choose which properties within the promise response to test,
-  we must first remove any data that might change unpredictably
-  like timestamps), from within jest.fn() before it returns.
-*/
-
 import { Satchel } from '../src/Satchel'
-import { expect, jest, test, describe } from '@jest/globals'
+import { expect, jest, test, describe, beforeEach } from '@jest/globals'
 
 describe('Satchel: testing custom events', () => {
-  beforeEach(() => {
-    sessionStorage.clear()
-  })
-
   const fn = jest.fn((e) => {
-    const eventData = e.detail
+    const eventData = { ...e.detail }
 
     // We nuke the creation timestamps so we can run deterministic tests
     if (eventData.newValue) {
-      let newValue = JSON.parse(eventData.newValue)
+      const newValue = JSON.parse(eventData.newValue)
       newValue._creation = null
       eventData.newValue = JSON.stringify(newValue)
     }
 
     if (eventData.oldValue) {
-      let oldValue = JSON.parse(eventData.oldValue)
+      const oldValue = JSON.parse(eventData.oldValue)
       oldValue._creation = null
       eventData.oldValue = JSON.stringify(oldValue)
     }
 
-    eventData.url = null // URL could change depeding on testing environment, so null
+    eventData.url = null // URL could change depending on testing environment, so null
 
     return eventData
   })
 
-  test('Satchel: Test set() custom event', async () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    fn.mockClear()
+  })
+
+  test('Satchel: Test set() custom event', () => {
     const expectedReturn = {
       action: 'set',
       key: 'stcl.pocket.taco',
@@ -58,8 +43,9 @@ describe('Satchel: testing custom events', () => {
     }
     window.addEventListener('Satchel', fn)
     new Satchel('taco', { data: 'a tasty treat' })
-    expect(Promise.resolve(fn)).resolves.toReturnWith(expectedReturn)
-    removeEventListener('Satchel', fn)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveLastReturnedWith(expectedReturn)
+    window.removeEventListener('Satchel', fn)
   })
 
   test('Satchel: Test bin() custom event', () => {
@@ -78,7 +64,8 @@ describe('Satchel: testing custom events', () => {
     const mySatchel = new Satchel('taco', { data: 'a tasty treat' })
     window.addEventListener('Satchel', fn)
     mySatchel.bin()
-    expect(Promise.resolve(fn)).resolves.toHaveLastReturnedWith(expectedReturn)
-    removeEventListener('Satchel', fn)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveLastReturnedWith(expectedReturn)
+    window.removeEventListener('Satchel', fn)
   })
 })

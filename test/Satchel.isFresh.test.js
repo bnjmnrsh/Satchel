@@ -1,12 +1,13 @@
 import { Satchel } from '../src/Satchel'
-import { expect, jest, test } from '@jest/globals'
+import { expect, test, beforeEach } from '@jest/globals'
 
 beforeEach(() => {
   // to fully reset the state between tests, clear the storage
   localStorage.clear()
+  sessionStorage.clear()
 })
 
-test('Retrieving values from an  expired key.', () => {
+test('Retrieving values from an expired key.', () => {
   const EXP = Date.now() - 3000
 
   const satchel = new Satchel('test')
@@ -19,7 +20,7 @@ test('Retrieving values from an  expired key.', () => {
   expect(satchel.get(true)).toHaveProperty('_creation')
 })
 
-test('Satchel.isFresh() by creating two entries, one fresh, and one expired."', () => {
+test('Satchel.isFresh() by creating two entries, one fresh, and one expired.', () => {
   const FUTURE = Date.now() + 15000
   const PAST = Date.now() - 15000
   const notExpired = new Satchel('not-expired', {
@@ -32,7 +33,7 @@ test('Satchel.isFresh() by creating two entries, one fresh, and one expired."', 
   expect(expired.isFresh()).toBe(false)
 })
 
-test('Satchel.isFresh() against a missing record"', () => {
+test('Satchel.isFresh() against a missing record', () => {
   const notThere = new Satchel('notThere')
   notThere.bin()
   expect(notThere.isFresh()).toBe(null)

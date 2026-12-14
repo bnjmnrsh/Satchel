@@ -1,18 +1,19 @@
 import { Satchel } from '../src/Satchel'
-import { expect, jest, test, describe } from '@jest/globals'
+import { expect, test, describe, beforeEach } from '@jest/globals'
 
-describe('Satchel: Tests realated to instantiation', () => {
+describe('Satchel: Tests related to instantiation', () => {
   beforeEach(() => {
     localStorage.clear()
     sessionStorage.clear()
+    Satchel.stcl = 'stcl'
   })
 
-  test('Satchel should throw an error if a key not set.', () => {
+  test('Satchel should throw an error if a key is not set.', () => {
     const ERROR_MESSAGE = 'Satchel: a "key" is required.'
     expect(() => new Satchel()).toThrow(new Error(ERROR_MESSAGE))
   })
 
-  test('Satchel should throw an error if a key not a string.', () => {
+  test('Satchel should throw an error if a key is not a string.', () => {
     const ERROR_MESSAGE = 'Satchel: "key" must be a string.'
     expect(() => new Satchel(42)).toThrow(new Error(ERROR_MESSAGE))
   })
@@ -22,19 +23,19 @@ describe('Satchel: Tests realated to instantiation', () => {
     expect(() => new Satchel('taco', 42)).toThrow(new Error(ERROR_MESSAGE))
   })
 
-  test('Satchel should be able to set cargo.data independant of cargo.expiry', () => {
+  test('Satchel should be able to set cargo.data independent of cargo.expiry', () => {
     const testTaco = new Satchel('taco', { data: '42' }, false)
     expect(testTaco.get().data).toBe('42')
     expect(testTaco.get().expiry).toBe(null)
   })
 
-  test('Satchel should be able to set cargo.expiry independant of cargo.data', () => {
+  test('Satchel should be able to set cargo.expiry independent of cargo.data', () => {
     const testTaco = new Satchel('taco', { expiry: 1666878977865 }, false)
     expect(testTaco.get(true).data).toBe(null)
     expect(testTaco.get(true).expiry).toBe(1666878977865)
   })
 
-  test('Satchel should throw an error if the localStore parameter is not a boolian.', () => {
+  test('Satchel should throw an error if the localStore parameter is not a boolean.', () => {
     const ERROR_MESSAGE = 'Satchel: "local" must be a boolean.'
     expect(() => new Satchel('taco', {}, null)).toThrow(
       new Error(ERROR_MESSAGE)
@@ -48,15 +49,14 @@ describe('Satchel: Tests realated to instantiation', () => {
     )
   })
 
-  test('Create new localStore instance of Satchel, with a Pocket of "tacos" and a Key of "Chicken" holding a data value of "very good with guaque"', () => {
+  test('Create new localStore instance of Satchel, with a Pocket of "tacos" and a Key of "chicken" holding a data value of "very good with guac"', () => {
     const POCKET = 'tacos'
     const KEY = 'chicken'
-    const VALUE = 'very good with guaque'
-    const DATE = Date.now()
+    const VALUE = 'very good with guac'
 
     const chicken = new Satchel(
       KEY,
-      { data: VALUE, expired: null },
+      { data: VALUE, expiry: null },
       true,
       POCKET
     )
@@ -67,11 +67,11 @@ describe('Satchel: Tests realated to instantiation', () => {
     expect(chicken.getKey()).toBe('stcl.tacos.chicken')
   })
 
-  test('Instantiate seperate localStore and sessionStore entries.', () => {
+  test('Instantiate separate localStore and sessionStore entries.', () => {
     localStorage.clear()
     sessionStorage.clear()
-    const localTaco = new Satchel('taco', { data: null, expiry: null }, true) // localStorage
-    const sessionTaco = new Satchel('taco', { data: null, expiry: null }, false) // sessionStorage is default
+    new Satchel('taco', { data: null, expiry: null }, true) // localStorage
+    new Satchel('taco', { data: null, expiry: null }, false) // sessionStorage is default
 
     expect(sessionStorage.length).toEqual(1)
     expect(localStorage.length).toEqual(1)

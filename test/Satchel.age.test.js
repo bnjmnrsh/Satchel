@@ -1,8 +1,9 @@
 import { Satchel } from '../src/Satchel'
-import { expect, jest, test, describe } from '@jest/globals'
+import { expect, test, describe, beforeEach } from '@jest/globals'
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
 })
 
 describe('Satchel: age() should return {age:(ms), creation:(ms), expiry:(ms), fresh: boolean }', () => {

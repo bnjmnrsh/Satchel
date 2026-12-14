@@ -1,8 +1,9 @@
 import { Satchel } from '../src/Satchel'
-import { expect, jest, test, describe } from '@jest/globals'
+import { expect, test, describe, beforeEach } from '@jest/globals'
 
 describe('Satchel: testing bin method', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
   })
 

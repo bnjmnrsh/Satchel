@@ -1,35 +1,32 @@
-/*
-  See notes within events.test.js for details.
-*/
-
 import { Satchel } from '../src/Satchel'
-import { emptyPocket, tidyPocket, getAllPocketKeys } from '../src/bindle'
-import { expect, jest, test, describe } from '@jest/globals'
+import { emptyPocket, tidyPocket } from '../src/bindle'
+import { expect, jest, test, describe, beforeEach } from '@jest/globals'
 
-describe('Satchel: testing custom events coming from extras.', () => {
-  beforeEach(() => {
-    sessionStorage.clear()
-  })
-
+describe('Satchel: testing custom events coming from bindle.', () => {
   const fn = jest.fn((e) => {
-    const eventData = e.detail
+    const eventData = { ...e.detail }
 
     // We nuke the _creation timestamps so we can run deterministic tests
     if (eventData.newValue) {
-      let newValue = JSON.parse(eventData.newValue)
+      const newValue = JSON.parse(eventData.newValue)
       newValue._creation = null
       eventData.newValue = JSON.stringify(newValue)
     }
 
     if (eventData.oldValue) {
-      let oldValue = JSON.parse(eventData.oldValue)
+      const oldValue = JSON.parse(eventData.oldValue)
       oldValue._creation = null
       eventData.oldValue = JSON.stringify(oldValue)
     }
 
-    eventData.url = null // URL could change depeding on testing environment, so null
+    eventData.url = null // URL could change depending on testing environment, so null
 
     return eventData
+  })
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    fn.mockClear()
   })
 
   test('Satchel: Test tidyPocket() custom event', () => {
@@ -50,8 +47,9 @@ describe('Satchel: testing custom events coming from extras.', () => {
 
     window.addEventListener('Satchel', fn)
     tidyPocket()
-    expect(Promise.resolve(fn)).resolves.toHaveLastReturnedWith(expectedReturn)
-    removeEventListener('Satchel', fn)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveLastReturnedWith(expectedReturn)
+    window.removeEventListener('Satchel', fn)
   })
 
   test('Satchel: Test emptyPocket() custom event', () => {
@@ -70,12 +68,13 @@ describe('Satchel: testing custom events coming from extras.', () => {
       data: 'a sad mushy plate',
       expiry: Date.now() - 50000
     })
-    // set non Satchel item
+    // set non-Satchel item
     sessionStorage.setItem('test', null)
 
     window.addEventListener('Satchel', fn)
     emptyPocket()
-    expect(Promise.resolve(fn)).resolves.toHaveLastReturnedWith(expectedReturn)
-    removeEventListener('Satchel', fn)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(fn).toHaveLastReturnedWith(expectedReturn)
+    window.removeEventListener('Satchel', fn)
   })
 })
