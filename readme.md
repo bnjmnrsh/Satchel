@@ -32,6 +32,7 @@ keeps related entries together, and tells your page when one changes.
 - [Satchel Instance Methods](#satchel-instance-methods-)
 - [Satchel Static Methods](#satchel-static-methods-)
 - [Optional imports in bindle.js](#optional-imports-in-bindlejs-)
+- [Types](#types-)
 - [License & Copyright](#license-isc-)
 
 ---
@@ -109,7 +110,7 @@ Use `npm` to install Satchel from GitHub targeting a specific tag; drop everythi
 npm i https://github.com/bnjmnrsh/Satchel#0.4.0
 ```
 
-TypeScript types are included.
+TypeScript types are included: see [Types](#types-).
 
 ---
 ## How to use [↑](#table-of-contents)
@@ -492,6 +493,50 @@ Usage:
 // Local Store
 emptyPocket(true) // example return [0, 5]
 ```
+
+---
+## Types [↑](#table-of-contents)
+
+`Satchel` is written in JavaScript, and comes with types for TypeScript. Editors such as VS Code also use them to suggest options in plain JavaScript.
+
+```typescript
+import { Satchel, type Cargo, type EventDetail } from '@bnjmnrsh/satchel'
+
+const cargo: Cargo = { data: { filling: 'beans' }, expiry: Date.now() + 5000 }
+const taco = new Satchel('taco', cargo)
+
+const entry = taco.get() // Entry | false | null
+if (entry) {
+  // Satchel doesn't know what you stored, so tell TypeScript
+  const data = entry.data as { filling: string }
+  console.log(data.filling)
+}
+
+window.addEventListener('Satchel', (e) => {
+  const { action, key } = (e as CustomEvent<EventDetail>).detail
+  console.log(action, key)
+})
+```
+
+To have mistakes reported in a JavaScript file too, add `// @ts-check` at the top. You can then use the types in comments:
+
+```javascript
+// @ts-check
+import { Satchel } from '@bnjmnrsh/satchel'
+
+/** @type {import('@bnjmnrsh/satchel').Cargo} */
+const cargo = { data: 'a tasty treat' }
+Satchel.setKey('taco', cargo)
+```
+
+| Type | What it describes |
+| --- | --- |
+| `Cargo` | What you pass to `new Satchel()`, `.set()` and `Satchel.setKey()`: `data` and `expiry`, both optional |
+| `CargoData` | What `data` can be: a number, string, object or `null` |
+| `Entry` | What [`.get()`](#get---objectfalsenull) returns for a stored entry |
+| `Age` | What [`.age()`](#age---objectnull) returns |
+| `EventDetail` | The `e.detail` of [events](#satchel-events-) with the action `set` or `bin` |
+| `PocketEventDetail` | The `e.detail` of events with the action `tidyPocket` or `emptyPocket`. Import this one from `@bnjmnrsh/satchel/dist/bindle` |
 
 ---
 ## LICENSE [ISC](./LICENSE) [↑](#table-of-contents)
