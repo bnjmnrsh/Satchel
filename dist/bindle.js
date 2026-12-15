@@ -1,4 +1,4 @@
-/* ! @preserve @bnjmnrsh/satchel v0.3.1 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
+/* ! @preserve @bnjmnrsh/satchel v0.4.0 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
 /**
  * Tools for managing Satchel pockets.
  */
@@ -69,14 +69,27 @@ function getAllPocketKeys(local = false, pocket = 'pocket', stcl = 'stcl') {
 }
 
 /**
- * Removes all expired items from a given 'pocket' namespace.
+ * Removes all expired items from a given 'pocket' namespace. If `before` is given,
+ * removes the items last saved before then instead, whether or not they have expired.
  *
  * @param {boolean} [local=false] Specify sessionStorage (default) or localStorage
  * @param {string} [pocket='pocket'] Namespace prefix, default 'pocket'
  * @param {string} [stcl='stcl'] Satchel prefix, default 'stcl'
+ * @param {number} [before] Timestamp (ms), such as Date.now() minus a week
  * @returns {number[]|null} Tuple of [remainingPocketKeys, remainingKeysInStore], or null if no items were found.
  */
-function tidyPocket(local = false, pocket = 'pocket', stcl = 'stcl') {
+function tidyPocket(
+  local = false,
+  pocket = 'pocket',
+  stcl = 'stcl',
+  before = undefined
+) {
+  if (
+    before !== undefined &&
+    (typeof before !== 'number' || Number.isNaN(before))
+  ) {
+    throw new TypeError('tidyPocket(): "before" must be a number.')
+  }
   const store = local ? window.localStorage : window.sessionStorage;
   const pocketKeys = getAllPocketKeys(local, pocket, stcl);
   if (!pocketKeys.length) return null
@@ -88,8 +101,11 @@ function tidyPocket(local = false, pocket = 'pocket', stcl = 'stcl') {
     } catch {
       return // Not written by Satchel, so leave it alone
     }
-    if (item?.expiry == null || item.expiry - Date.now() > 0) return
-    store.removeItem(key);
+    const isDue =
+      before === undefined
+        ? item?.expiry != null && item.expiry - Date.now() <= 0
+        : (item?._updated ?? item?._creation) < before;
+    if (isDue) store.removeItem(key);
   });
 
   const remainingPocketKeys = getAllPocketKeys(local, pocket, stcl);

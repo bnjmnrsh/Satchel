@@ -118,4 +118,37 @@ describe('Satchel: testing pocket cleanup methods exported from bindle.js', () =
     expect(tidyPocket()).toStrictEqual([1, 1])
     expect(sessionStorage.getItem('stcl.pocket.broken')).toBe('not json')
   })
+
+  test('Test tidyPocket() with "before" only removes entries last saved before then', () => {
+    const save = (key, _creation, _updated, expiry = null) =>
+      sessionStorage.setItem(
+        `stcl.pocket.${key}`,
+        JSON.stringify({ data: key, expiry, _creation, _updated })
+      )
+    save('old', 100, 200)
+    save('old-but-saved-again', 100, 900)
+    save('on-the-dot', 100, 500)
+    save('expired-but-recent', 800, 800, 850)
+    save('from-before-0.4.0', 100)
+    sessionStorage.setItem('stcl.pocket.broken', 'not json')
+    sessionStorage.setItem('stcl.pocket.not-ours', '{"a":1}')
+
+    expect(tidyPocket(false, 'pocket', 'stcl', 500)).toStrictEqual([5, 5])
+    expect(getAllPocketKeys().sort()).toEqual([
+      'stcl.pocket.broken',
+      'stcl.pocket.expired-but-recent',
+      'stcl.pocket.not-ours',
+      'stcl.pocket.old-but-saved-again',
+      'stcl.pocket.on-the-dot'
+    ])
+  })
+
+  test.each(['last week', null, NaN, new Date()])(
+    'Test tidyPocket() throws when "before" is not a number: %p',
+    (before) => {
+      expect(() => tidyPocket(false, 'pocket', 'stcl', before)).toThrow(
+        new TypeError('tidyPocket(): "before" must be a number.')
+      )
+    }
+  )
 })

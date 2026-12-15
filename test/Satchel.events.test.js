@@ -9,12 +9,14 @@ describe('Satchel: testing custom events', () => {
     if (eventData.newValue) {
       const newValue = JSON.parse(eventData.newValue)
       newValue._creation = null
+      newValue._updated = null
       eventData.newValue = JSON.stringify(newValue)
     }
 
     if (eventData.oldValue) {
       const oldValue = JSON.parse(eventData.oldValue)
       oldValue._creation = null
+      oldValue._updated = null
       eventData.oldValue = JSON.stringify(oldValue)
     }
 
@@ -35,7 +37,8 @@ describe('Satchel: testing custom events', () => {
       newValue: JSON.stringify({
         data: 'a tasty treat',
         expiry: null,
-        _creation: null
+        _creation: null,
+        _updated: null
       }),
       oldValue: null,
       otherTab: false,
@@ -57,7 +60,8 @@ describe('Satchel: testing custom events', () => {
       oldValue: JSON.stringify({
         data: 'a tasty treat',
         expiry: null,
-        _creation: null
+        _creation: null,
+        _updated: null
       }),
       otherTab: false,
       storageArea: 'SessionStorage',
