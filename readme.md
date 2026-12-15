@@ -36,7 +36,7 @@ A project which uses Satchel+Bindle extensively can be found here: [Signal-v-Noi
 Use `npm` to install Satchel from GitHub targeting a specific tag; drop everything after the hash if you just want the latest version.
 
 ```bash
-npm i https://github.com/bnjmnrsh/Satchel#0.3.0
+npm i https://github.com/bnjmnrsh/Satchel#0.3.1
 ```
 ---
 ## What is this? [↑](#table-of-contents)
@@ -78,6 +78,8 @@ At a minimum, `Satchel` requires a `key` to instantiate. During setup, if not pr
   - `data`: can be a number, string, or serialisable object †
   - `expiry`: an optional number, representing a future UNIX timestamp in milliseconds
   - `_creation`: a UNIX creation timestamp in milliseconds (cannot be modified directly) ††
+
+`Satchel` throws a `TypeError` if the `key` is missing or any of these values is the wrong type.
 
 Both the `data` and `expiry` properties default to `null`. You can update and retrieve these values using [`.set()`](#set---satchel-object) and [`.get()`](#get---objectfalsenull)††.
 

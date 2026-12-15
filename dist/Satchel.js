@@ -1,4 +1,4 @@
-/* ! @preserve @bnjmnrsh/satchel v0.3.0 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
+/* ! @preserve @bnjmnrsh/satchel v0.3.1 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
 /**
  * A utility for managing the freshness of namespaced sessionStorage and localStorage entries.
  */
@@ -23,19 +23,19 @@ class Satchel {
   constructor(key = null, cargo = {}, local = false, pocket = 'pocket') {
     this.#store = local ? window.localStorage : window.sessionStorage;
     if (!key) {
-      throw new Error('Satchel: a "key" is required.')
+      throw new TypeError('Satchel: a "key" is required.')
     }
     if (typeof key !== 'string') {
-      throw new Error('Satchel: "key" must be a string.')
+      throw new TypeError('Satchel: "key" must be a string.')
     }
     if (!Satchel.#isObject(cargo)) {
-      throw new Error('Satchel: {cargo} must be an object.')
+      throw new TypeError('Satchel: {cargo} must be an object.')
     }
     if (typeof local !== 'boolean') {
-      throw new Error('Satchel: "local" must be a boolean.')
+      throw new TypeError('Satchel: "local" must be a boolean.')
     }
     if (typeof pocket !== 'string') {
-      throw new Error('Satchel: "pocket" must be a string.')
+      throw new TypeError('Satchel: "pocket" must be a string.')
     }
 
     this.#pocketKey = `${Satchel.stcl}.${pocket}.${key}`;
@@ -57,7 +57,7 @@ class Satchel {
    */
   static set stcl(prefix) {
     if (typeof prefix !== 'string') {
-      throw new Error('Satchel.stcl must be a string.')
+      throw new TypeError('Satchel.stcl must be a string.')
     }
     this._stcl = prefix;
   }
@@ -147,7 +147,7 @@ class Satchel {
       typeof data !== 'number' &&
       !Satchel.#isObject(data)
     ) {
-      throw new Error(
+      throw new TypeError(
         'Satchel.set({data}): must be either null or a number, string or object.'
       )
     }
@@ -156,7 +156,7 @@ class Satchel {
       expiry !== null &&
       (typeof expiry !== 'number' || Number.isNaN(expiry))
     ) {
-      throw new Error(
+      throw new TypeError(
         'Satchel.set({expiry}): "expiry" must be null or a number.'
       )
     }
@@ -164,7 +164,7 @@ class Satchel {
       try {
         JSON.parse(JSON.stringify(data));
       } catch (e) {
-        throw new Error(`Satchel.set({data}): ${e}`, { cause: e })
+        throw new TypeError(`Satchel.set({data}): ${e}`, { cause: e })
       }
     }
 
@@ -292,18 +292,18 @@ class Satchel {
    */
   static getSatchel(key, local = false, pocket = 'pocket') {
     if (!key) {
-      throw new Error('Satchel.getSatchel(key): a "key" is required.')
+      throw new TypeError('Satchel.getSatchel(key): a "key" is required.')
     }
     if (typeof key !== 'string') {
-      throw new Error('Satchel.getSatchel(key): "key" must be a string.')
+      throw new TypeError('Satchel.getSatchel(key): "key" must be a string.')
     }
     if (typeof local !== 'boolean') {
-      throw new Error(
+      throw new TypeError(
         'Satchel.getSatchel(key, local): "local" must be a boolean.'
       )
     }
     if (typeof pocket !== 'string') {
-      throw new Error(
+      throw new TypeError(
         'Satchel.getSatchel(key, local, pocket): "pocket" must be a string.'
       )
     }

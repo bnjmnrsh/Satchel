@@ -10,17 +10,17 @@ describe('Satchel: Tests related to instantiation', () => {
 
   test('Satchel should throw an error if a key is not set.', () => {
     const ERROR_MESSAGE = 'Satchel: a "key" is required.'
-    expect(() => new Satchel()).toThrow(new Error(ERROR_MESSAGE))
+    expect(() => new Satchel()).toThrow(new TypeError(ERROR_MESSAGE))
   })
 
   test('Satchel should throw an error if a key is not a string.', () => {
     const ERROR_MESSAGE = 'Satchel: "key" must be a string.'
-    expect(() => new Satchel(42)).toThrow(new Error(ERROR_MESSAGE))
+    expect(() => new Satchel(42)).toThrow(new TypeError(ERROR_MESSAGE))
   })
 
   test('Satchel should throw an error if cargo is not an object.', () => {
     const ERROR_MESSAGE = 'Satchel: {cargo} must be an object.'
-    expect(() => new Satchel('taco', 42)).toThrow(new Error(ERROR_MESSAGE))
+    expect(() => new Satchel('taco', 42)).toThrow(new TypeError(ERROR_MESSAGE))
   })
 
   test('Satchel should be able to set cargo.data independent of cargo.expiry', () => {
@@ -38,14 +38,14 @@ describe('Satchel: Tests related to instantiation', () => {
   test('Satchel should throw an error if the localStore parameter is not a boolean.', () => {
     const ERROR_MESSAGE = 'Satchel: "local" must be a boolean.'
     expect(() => new Satchel('taco', {}, null)).toThrow(
-      new Error(ERROR_MESSAGE)
+      new TypeError(ERROR_MESSAGE)
     )
   })
 
   test('Satchel should throw an error if the "pocket" parameter is not a string.', () => {
     const ERROR_MESSAGE = 'Satchel: "pocket" must be a string.'
     expect(() => new Satchel('taco', {}, true, 42)).toThrow(
-      new Error(ERROR_MESSAGE)
+      new TypeError(ERROR_MESSAGE)
     )
   })
 
@@ -87,6 +87,6 @@ describe('Satchel: Tests related to instantiation', () => {
     const ERROR_MESSAGE = 'Satchel.stcl must be a string.'
     expect(() => {
       Satchel.stcl = [42]
-    }).toThrow(new Error(ERROR_MESSAGE))
+    }).toThrow(new TypeError(ERROR_MESSAGE))
   })
 })

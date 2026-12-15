@@ -1,4 +1,4 @@
-/* ! @preserve @bnjmnrsh/satchel v0.3.0 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
+/* ! @preserve @bnjmnrsh/satchel v0.3.1 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
 /**
  * Tools for managing Satchel pockets.
  */

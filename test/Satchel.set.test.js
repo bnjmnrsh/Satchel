@@ -35,7 +35,7 @@ describe('Satchel: Test Satchel.set()', () => {
         expiry: null
       })
     }
-    expect(() => badTaco()).toThrow(ERROR_MESSAGE)
+    expect(() => badTaco()).toThrow(new TypeError(ERROR_MESSAGE))
   })
 
   test('Satchel.set() throws error when trying to set a BigInt to cargo.data.', () => {
@@ -48,22 +48,22 @@ describe('Satchel: Test Satchel.set()', () => {
         expiry: null
       })
     }
-    expect(() => badTaco()).toThrow(ERROR_MESSAGE)
+    expect(() => badTaco()).toThrow(new TypeError(ERROR_MESSAGE))
   })
 
   test('Satchel.set() throws error when trying to set object with circular structure to cargo.data.', () => {
-    const ERROR_MESSAGE = `Satchel.set({data}): TypeError: Converting circular structure to JSON
-    --> starting at object with constructor 'Object'
-    --- property 'myself' closes the circle`
-    function badTaco() {
-      const circularReference = {}
-      circularReference.myself = circularReference
+    const circular = {}
+    circular.myself = circular
 
-      new Satchel('taco', {
-        data: circularReference
-      })
+    let cause
+    try {
+      JSON.stringify(circular)
+    } catch (e) {
+      cause = e
     }
-    expect(() => badTaco()).toThrow(ERROR_MESSAGE)
+    expect(() => new Satchel('taco', { data: circular })).toThrow(
+      new TypeError(`Satchel.set({data}): ${cause}`, { cause })
+    )
   })
 
   test('Satchel.set() throws error when trying to set anything other than a number or null to cargo.expiry.', () => {
@@ -75,7 +75,7 @@ describe('Satchel: Test Satchel.set()', () => {
         expiry: 'bad-taco'
       })
     }
-    expect(() => badTaco()).toThrow(ERROR_MESSAGE)
+    expect(() => badTaco()).toThrow(new TypeError(ERROR_MESSAGE))
   })
 
   test('Satchel.set({data}) should not overwrite existing expiry values, if declared.', () => {
