@@ -1,9 +1,3 @@
-# @bnjmnrsh/satchel.js
-
-__A sessionStorage & localStorage utility with namespaced entries and extra Freshness.__
-
-A project which uses Satchel+Bindle extensively can be found here: [Signal-v-Noise](https://bnjmnrsh-projs.github.io/signal-v-noise/) | [GitHub](https://github.com/bnjmnrsh-projs/signal-v-noise)
-
 [![GitHub package.json version](https://img.shields.io/github/package-json/v/bnjmnrsh/Satchel)](https://github.com/bnjmnrsh/Satchel)
 [![GitHub license](https://img.shields.io/github/license/bnjmnrsh/Satchel)](https://github.com/bnjmnrsh/Satchel/blob/main/LICENSE)
 [![GitHub file size in bytes](https://img.shields.io/github/size/bnjmnrsh/Satchel/dist/Satchel.min.js)](https://raw.githubusercontent.com/bnjmnrsh/Satchel/main/dist/Satchel.min.js)
@@ -16,8 +10,19 @@ A project which uses Satchel+Bindle extensively can be found here: [Signal-v-Noi
 ![Statements](./badges/coverage-statements.svg)
 ![Jest coverage](./badges/coverage-jest%20coverage.svg)
 
+# Satchel
+
+**A sessionStorage & localStorage utility with namespaced entries and extra Freshness.**
+
+Browsers can store data with `localStorage` and `sessionStorage`, but they can't
+tell you whether that data is still fresh. Satchel gives each entry an expiry time,
+keeps related entries together, and tells your page when one changes.
+
 ## Table of Contents
 
+- [When to use it](#when-to-use-it-)
+- [Example](#example-)
+- [Satchel and Bindle](#satchel-and-bindle-)
 - [Installation](#installation-)
 - [What is this?](#what-is-this-)
 - [How to use](#how-to-use-)
@@ -28,7 +33,73 @@ A project which uses Satchel+Bindle extensively can be found here: [Signal-v-Noi
 - [Satchel Instance Methods](#satchel-instance-methods-)
 - [Satchel Static Methods](#satchel-static-methods-)
 - [Optional imports in bindle.js](#optional-imports-in-bindlejs-)
-- [Licence & Copyright](#licence-isc-)
+- [License & Copyright](#license-isc-)
+
+---
+## When to use it [↑](#table-of-contents)
+
+- **To avoid repeating requests.** Save an API response, and only ask again once
+  it has expired.
+- **To have something to show when a request fails.** Expired entries stay until
+  you remove them, so you can still use one if the visitor is offline.
+- **To remember something for a while**, such as hiding a notice for a week.
+- **To keep a page up to date.** Satchel emits an event when an entry changes,
+  and can report changes made in other tabs.
+
+[Signal-v-Noise](https://bnjmnrsh-projs.github.io/signal-v-noise/) is a New York Times demo news
+reader. Most services limit the number of requests a caller can make and the NYT is no exception. Satchel stores each news endpoint for five minutes. If a later request fails, the reader shows the stored copy instead, and if a user is offline, it can still show previously loaded content.
+
+Satchel is not meant to store anything private, as any script on the page can read it. It's also not meant to store anything important or long term, as browsers and visitors can clear it at any time.
+
+---
+## Example [↑](#table-of-contents)
+
+```javascript
+import { Satchel } from '@bnjmnrsh/satchel'
+
+const fiveMinutes = 5 * 60 * 1000
+
+async function getNews(section) {
+  // Look in localStorage (true), in a pocket called 'news'
+  const saved = Satchel.getSatchel(section, true, 'news')
+  if (saved?.isFresh()) return saved.get().data.stories
+
+  try {
+    const response = await fetch(`/api/news/${section}`)
+    if (!response.ok) throw new Error(`The news API returned ${response.status}`)
+    const stories = await response.json()
+    const expiry = Date.now() + fiveMinutes
+    Satchel.setKey(section, { data: { stories }, expiry }, true, 'news')
+    return stories
+  } catch (error) {
+    // An old copy is better than nothing
+    if (saved) return saved.get(true).data.stories
+    throw error
+  }
+}
+```
+
+---
+## Satchel and Bindle [↑](#table-of-contents)
+
+Every entry belongs to a **pocket**, which is a named group such as `news`.
+Satchel works with one entry at a time. Bindle works with a whole pocket.
+
+| To | Use |
+| --- | --- |
+| Save, read or remove an entry | Satchel |
+| Check whether an entry has expired | Satchel |
+| Hear about changes | Satchel |
+| List the entries in a pocket | Bindle: `getAllPocketKeys()` |
+| Remove the expired ones | Bindle: `tidyPocket()` |
+| Remove all of them, such as when someone logs out | Bindle: `emptyPocket()` |
+
+Satchel never removes expired entries by itself, so use `tidyPocket()` if they
+would otherwise build up. Don't tidy a pocket whose old copies you want to fall
+back on.
+
+Bindle comes with Satchel but is imported separately, so you can leave it out if
+you don't need it.
 
 ---
 ## Installation [↑](#table-of-contents)
@@ -40,6 +111,7 @@ npm i https://github.com/bnjmnrsh/Satchel#0.3.1
 ```
 
 TypeScript types are included.
+
 ---
 ## What is this? [↑](#table-of-contents)
 
@@ -77,7 +149,7 @@ At a minimum, `Satchel` requires a `key` to instantiate. During setup, if not pr
 ```
 
 `Satchel`'s cargo object contains three properties:
-  - `data`: can be a number, string, or serialisable object †
+  - `data`: can be a number, string, or serializable object †. Arrays need to go inside an object, such as `{ items: [] }`
   - `expiry`: an optional number, representing a future UNIX timestamp in milliseconds
   - `_creation`: a UNIX creation timestamp in milliseconds (cannot be modified directly) ††
 
@@ -125,7 +197,7 @@ console.log(taco2.getKey())
 // stcl.tacoTruck.taco <-- custom 'stcl.tacoTruck' pocket namespace
 ```
 
-The `stcl` prefix of the storage key may be customised prior to instantiation by setting the `Satchel.stcl` property:
+The `stcl` prefix of the storage key may be customized prior to instantiation by setting the `Satchel.stcl` property:
 
 ```javascript
 Satchel.stcl = 'restaurant'
@@ -137,7 +209,7 @@ console.log(taco.getKey()) // restaurant.pocket.taco <-- prefixed namespace
 
 ---
 ## Satchel Freshness [↑](#table-of-contents)
-Satchel provides several methods to manage key freshness. By default, [`.get()`](#get---objectfalsenull) will only return values that are fresh by testing freshness with [`.isFresh()`](#isfresh---booleannull) internally. This behaviour can be overridden by passing `.get(true)`, which will return values from the store regardless of freshness.
+Satchel provides several methods to manage key freshness. By default, [`.get()`](#get---objectfalsenull) will only return values that are fresh by testing freshness with [`.isFresh()`](#isfresh---booleannull) internally. This behavior can be overridden by passing `.get(true)`, which will return values from the store regardless of freshness.
 
 The [`.age()`](#age---objectnull) helper method returns an object of age-related values for a given store key. The returned object includes the properties `age` (milliseconds), which is the age of the current store entry, and a `creation` property, a UNIX timestamp (milliseconds) of its creation date. It also includes an `expiry` property and a `fresh` boolean property indicating the record's current freshness state.
 
@@ -270,7 +342,7 @@ console.log(taco.get()) // { data: null, expiry: null, _creation: 1666884532131 
 #### `.set() -> Satchel object`
 
 Accepts a `cargo` object with either or both of two optional properties:
-- `data` (number|string|object|null) Objects passed to `data` will be passed through `JSON.stringify()`.†
+- `data` (number|string|object|null) Objects passed to `data` will be passed through `JSON.stringify()`.† Arrays need to go inside an object.
 - `expiry` (number|null) Represents a future UNIX timestamp in milliseconds until the current entry expires.
 
 As of version 0.2.3, `cargo.data` and `cargo.expiry` can be set independently.
@@ -322,20 +394,34 @@ console.log(taco.getKey()) // "stcl.pocket.taco"
 
 ---
 ## Satchel Static Methods [↑](#table-of-contents)
+These are called on `Satchel` itself, rather than on an instance.
+
+---
+
 ### `Satchel.getSatchel() --> Satchel|null`
 `Satchel.getSatchel(key, local = false, pocket = 'pocket')`
 
 Returns a `Satchel` instance if the key is found in storage, or `null` if not found. Accepts a `string` for the `key` (required), a `boolean` for the storage area, and a `string` for the `pocket` namespace (optional). Default is `false` for `sessionStorage`, `true` for `localStorage`.
 
-Usage: `Satchel.getSatchel('taco', true, 'myPocket')`
+This only reads: unlike `new Satchel()`, it never creates or changes an entry, and no event is emitted. Expired entries are found too, so check [`.isFresh()`](#isfresh---booleannull) if that matters.
+
+Usage:
+```javascript
+const taco = Satchel.getSatchel('taco', true, 'myPocket')
+if (taco?.isFresh()) console.log(taco.get().data)
+```
 
 ---
 
 ### `Satchel.setKey() --> undefined`
+`Satchel.setKey(key, cargo = {}, local = false, pocket = 'pocket')`
 
-For when you want to use `Satchel` for its side effects only and don't need an instance returned. This is a thin wrapper around `new Satchel()`. See [How to use](#how-to-use-) for a full list of options.
+For when you want to use `Satchel` for its side effects only and don't need an instance returned. This is a thin wrapper around `new Satchel()`. If the key already exists it is updated, and anything missing from `cargo` keeps its stored value. See [How to use](#how-to-use-) for a full list of options.
 
-Usage: `Satchel.setKey('taco')`
+Usage:
+```javascript
+Satchel.setKey('taco', { data: 'a tasty treat' }, true, 'myPocket')
+```
 
 ---
 
@@ -344,6 +430,14 @@ Usage: `Satchel.setKey('taco')`
 Emits `Satchel` events for changes made in other tabs. Returns a function that stops watching. Calling it more than once has no extra effect. See [Events from other tabs](#events-from-other-tabs-).
 
 Usage: `const stop = Satchel.watchTabs()`
+
+---
+
+### `Satchel.stcl`
+
+The prefix at the start of every storage key, which is `'stcl'` by default. This is a property rather than a method: read it, or set it to a `string` before creating any entries. Entries saved under another prefix won't be found. Anything other than a string throws a `TypeError`. See [Pockets & Namespaces](#pockets--namespaces-).
+
+Usage: `Satchel.stcl = 'restaurant'`
 
 ---
 ## Optional imports in bindle.js [↑](#table-of-contents)
@@ -393,5 +487,5 @@ emptyPocket(true) // example return [0, 5]
 ```
 
 ---
-## LICENCE [ISC](./LICENSE) [↑](#table-of-contents)
+## LICENSE [ISC](./LICENSE) [↑](#table-of-contents)
 Copyright (c) 2022 Benjamin O. Rush ([bnjmnrsh](https://github.com/bnjmnrsh)).
