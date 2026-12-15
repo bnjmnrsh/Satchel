@@ -3,17 +3,23 @@
  */
 
 /**
+ * The `detail` of a Satchel event about a whole pocket.
+ *
+ * @typedef {object} PocketEventDetail
+ * @property {string|null} pocket Name of the Storage pocket being cleaned
+ * @property {number|null} startingPocketKeys The number of keys in the pocket before emptyPocket or tidyPocket
+ * @property {number|null} remainingPocketKeys The number of keys in the pocket after emptyPocket or tidyPocket
+ * @property {number|null} remainingKeysInStore The total number of keys remaining in the store
+ * @property {string|null} storageArea The type of Storage: 'LocalStorage' or 'SessionStorage'
+ * @property {boolean} otherTab Always false: other tabs see a "bin" event for each key instead
+ * @property {string} url The URL of the document whose key changed
+ * @property {string|null} action The name of the function emitting the event
+ */
+
+/**
  * Emit custom event for Satchel pocket operations.
  *
- * @param {object} [detail={}] Event details
- * @property {string|null} detail.pocket Name of the Storage pocket being cleaned
- * @property {number|null} detail.startingPocketKeys The number of keys in the pocket before emptyPocket or tidyPocket
- * @property {number|null} detail.remainingPocketKeys The number of keys in the pocket after emptyPocket or tidyPocket
- * @property {number|null} detail.remainingKeysInStore The total number of keys remaining in the store
- * @property {string} detail.storageArea The type of Storage object
- * @property {boolean} detail.otherTab Always false: other tabs see a "bin" event for each key instead
- * @property {string} detail.url The URL of the document whose key changed
- * @property {string} detail.action The name of the Satchel function emitting the event
+ * @param {Partial<PocketEventDetail>} [detail={}] Event details
  * @returns {boolean} Whether the event was not cancelled
  */
 function emitPocket(detail = {}) {
@@ -77,7 +83,7 @@ function tidyPocket(local = false, pocket = 'pocket', stcl = 'stcl') {
   pocketKeys.forEach((key) => {
     let item
     try {
-      item = JSON.parse(store.getItem(key))
+      item = JSON.parse(store.getItem(key) ?? 'null')
     } catch {
       return // Not written by Satchel, so leave it alone
     }

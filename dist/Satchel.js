@@ -1,10 +1,61 @@
 /* ! @preserve @bnjmnrsh/satchel v0.3.1 | (c) 2026 bnjmnrsh | ISC | https://github.com/bnjmnrsh/satchel */
 /**
+ * What can be stored: a number, string, plain object or null.
+ *
+ * @typedef {Record<string, unknown>|string|number|null} CargoData
+ */
+
+/**
+ * The values to save. Either can be left out.
+ *
+ * @typedef {object} Cargo
+ * @property {CargoData} [data] The data to be saved
+ * @property {number|null} [expiry] Expiry timestamp (ms), or null to never expire
+ */
+
+/**
+ * An entry as it is kept in Storage.
+ *
+ * @typedef {object} Entry
+ * @property {CargoData} data The stored data
+ * @property {number|null} expiry Expiry timestamp (ms), or null if it never expires
+ * @property {number} _creation Creation timestamp (ms)
+ */
+
+/**
+ * Age and freshness of an entry.
+ *
+ * @typedef {object} Age
+ * @property {number} age Age in milliseconds
+ * @property {number} creation Creation timestamp (ms)
+ * @property {number|null} expiry Expiry timestamp (ms), or null if it never expires
+ * @property {boolean} fresh Whether the entry is fresh
+ */
+
+/**
+ * The `detail` of a Satchel event.
+ *
+ * @typedef {object} EventDetail
+ * @property {string|null} key Name of the Storage key being modified
+ * @property {string|null} newValue The updated value of the Storage key
+ * @property {string|null} oldValue The old value of the Storage key
+ * @property {string|null} storageArea The type of Storage: 'LocalStorage' or 'SessionStorage'
+ * @property {string|null} action What happened to the key: 'set' or 'bin'
+ * @property {boolean} otherTab Whether the change was made in another tab
+ * @property {string} url The URL of the document that made the change
+ */
+
+/**
  * A utility for managing the freshness of namespaced sessionStorage and localStorage entries.
  */
 class Satchel {
+  /** @type {string|undefined} */
   static _stcl
-  // Passed by getSatchel() in place of a cargo, to leave the stored entry as it is
+  /**
+   * Passed by getSatchel() in place of a cargo, to leave the stored entry as it is
+   *
+   * @type {Cargo}
+   */
   static #KEEP = {}
   #pocketKey
   #store
@@ -13,14 +64,12 @@ class Satchel {
   /**
    * @class Satchel
    * @classdesc Create a new Satchel instance
-   * @param {string|null} key Storage key
-   * @param {object} cargo The cargo payload to be saved to Storage
-   * @property {object|string|number|null} cargo.data The data to be saved, may be a number, string, object, or null
-   * @property {number|null} cargo.expiry The expiry time of the cargo in milliseconds, may be a number or null
+   * @param {string} key Storage key
+   * @param {Cargo} [cargo={}] The cargo payload to be saved to Storage
    * @param {boolean} [local=false] Specify sessionStorage (default) or localStorage
    * @param {string} [pocket='pocket'] Namespace for Storage keys, default is 'pocket'
    */
-  constructor(key = null, cargo = {}, local = false, pocket = 'pocket') {
+  constructor(key, cargo = {}, local = false, pocket = 'pocket') {
     this.#store = local ? window.localStorage : window.sessionStorage;
     if (!key) {
       throw new TypeError('Satchel: a "key" is required.')
@@ -52,6 +101,7 @@ class Satchel {
   /**
    * Setter for Satchel.stcl; must be a string.
    *
+   * @param {string} prefix The prefix for Storage keys
    * @static
    * @memberof Satchel
    */
@@ -66,6 +116,7 @@ class Satchel {
    * Getter for the Satchel.stcl property.
    * Returns the prefix for the current Satchel instance, defaulting to 'stcl'.
    *
+   * @returns {string} The prefix
    * @static
    * @memberof Satchel
    */
@@ -76,12 +127,7 @@ class Satchel {
   /**
    * Returns an object of age and freshness related data.
    *
-   * @typedef {object} Age
-   * @property {number} age Age in milliseconds
-   * @property {number} creation Date.now() timestamp (ms)
-   * @property {number|null} expiry Expiry timestamp (ms) or null
-   * @property {boolean} fresh Whether the stored key is fresh
-   * @return {Age|null} An age object representing the age of the current Store key.
+   * @returns {Age|null} An age object representing the age of the current Store key.
    */
   age() {
     const store = Satchel.#parse(this.#store.getItem(this.#pocketKey));
@@ -90,7 +136,7 @@ class Satchel {
       age: Date.now() - store._creation,
       creation: store._creation,
       expiry: store.expiry ?? null,
-      fresh: this.isFresh()
+      fresh: this.isFresh() === true
     }
   }
 
@@ -116,7 +162,7 @@ class Satchel {
    * Get the data for the current Storage key.
    *
    * @param {boolean} [getStale=false] Flag to return stale entries regardless of freshness
-   * @returns {object|boolean|null} The stored cargo object, false if stale, or null if not found.
+   * @returns {Entry|false|null} The stored entry, false if stale, or null if not found.
    */
   get(getStale = false) {
     const store = Satchel.#parse(this.#store.getItem(this.#pocketKey));
@@ -127,11 +173,8 @@ class Satchel {
   /**
    * Sets the cargo object for a given key and namespace.
    *
-   * @param {object} [settings={}] Settings object
-   * @property {object|string|number|null} settings.data The data to store
-   * @property {number|null} settings.expiry The expiry timestamp in ms
-   *
-   * @return {Satchel} Satchel
+   * @param {Cargo} [cargo={}] The values to save; any left out keep their stored value
+   * @returns {Satchel} This instance
    */
   set({ data, expiry } = {}) {
     // Check if a key exists in store already
@@ -213,13 +256,8 @@ class Satchel {
    * https://developer.mozilla.org/en-US/docs/Web/API/StorageEvent
    *
    * Emit custom events for Satchel.
-   * @param {object} [detail={}] Event details
-   * @property {string|null} detail.key Name of the Storage key being modified
-   * @property {string|null} detail.newValue The updated value of the Storage key
-   * @property {string|null} detail.oldValue The old value of the Storage key
-   * @property {string} detail.storageArea The type of Storage object
-   * @property {string} detail.action The name of the Satchel function emitting the event
-   * @property {boolean} detail.otherTab Whether the change was made in another tab
+   *
+   * @param {Partial<EventDetail>} [detail={}] Event details
    * @param {string} [url] The URL of the document that made the change, added as detail.url
    * @returns {boolean} Whether the event was not cancelled
    */
@@ -245,7 +283,7 @@ class Satchel {
   /**
    * Get the Storage type as a string: 'LocalStorage' or 'SessionStorage'.
    *
-   * @param {Storage} store Storage object
+   * @param {Storage|null} store Storage object
    * @returns {string} The Storage type as a string: 'LocalStorage' or 'SessionStorage'
    */
   static #storageAreaString(store) {
@@ -255,13 +293,13 @@ class Satchel {
   /**
    * Test if a value is a plain object.
    *
-   * @param {*} value The value to be checked
-   * @returns {boolean}
+   * @param {unknown} value The value to be checked
+   * @returns {boolean} Whether it is a plain object
    */
   static #isObject(value) {
     return (
-      Boolean(value) &&
       typeof value === 'object' &&
+      value !== null &&
       value.constructor === Object
     )
   }
@@ -270,9 +308,10 @@ class Satchel {
    * Parse a stored entry.
    *
    * @param {string|null} item The stored string
-   * @returns {object|null} The entry, or null if it is missing or is not one of Satchel's
+   * @returns {Entry|null} The entry, or null if it is missing or is not one of Satchel's
    */
   static #parse(item) {
+    if (!item) return null
     try {
       const entry = JSON.parse(item);
       return Satchel.#isObject(entry) ? entry : null
@@ -319,15 +358,13 @@ class Satchel {
    * A static method for setting a Satchel key, without calling `new Satchel`.
    * Use when you want Satchel only for its side effects.
    *
-   * @param {string|null} key Storage key
-   * @param {object} cargo The cargo payload to be saved to Storage
-   * @property {object|string|number|null} cargo.data The data to be saved, may be a number, string, object, or null
-   * @property {number|null} cargo.expiry The expiry time of the cargo in milliseconds, may be a number or null
+   * @param {string} key Storage key
+   * @param {Cargo} [cargo={}] The cargo payload to be saved to Storage
    * @param {boolean} [local=false] Specify sessionStorage (default) or localStorage
    * @param {string} [pocket='pocket'] Namespace for Storage keys, default is 'pocket'
    * @returns {undefined}
    */
-  static setKey(key = null, cargo = {}, local = false, pocket = 'pocket') {
+  static setKey(key, cargo = {}, local = false, pocket = 'pocket') {
     new Satchel(key, cargo, local, pocket);
   }
 
