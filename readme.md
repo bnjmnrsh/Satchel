@@ -91,12 +91,12 @@ Satchel works with one entry at a time. Bindle works with a whole pocket.
 | Check whether an entry has expired | Satchel |
 | Hear about changes | Satchel |
 | List the entries in a pocket | Bindle: `getAllPocketKeys()` |
-| Remove the expired ones | Bindle: `tidyPocket()` |
+| Remove the expired ones, or those older than a given date | Bindle: `tidyPocket()` |
 | Remove all of them, such as when someone logs out | Bindle: `emptyPocket()` |
 
 Satchel never removes expired entries by itself, so use `tidyPocket()` if they
-would otherwise build up. Don't tidy a pocket whose old copies you want to fall
-back on.
+would otherwise build up. To keep old copies to fall back on, [give it a
+date](#tidypocket----arraynull), and it only removes those last saved before then.
 
 Bindle comes with Satchel but is imported separately, so you can leave it out if
 you don't need it.
@@ -107,7 +107,7 @@ you don't need it.
 Use `npm` to install Satchel from GitHub targeting a specific tag; drop everything after the hash if you just want the latest version.
 
 ```bash
-npm i https://github.com/bnjmnrsh/Satchel#0.3.1
+npm i https://github.com/bnjmnrsh/Satchel#0.4.0
 ```
 
 TypeScript types are included.
@@ -130,7 +130,7 @@ console.log(taco.isFresh())
 // true
 
 console.log(taco.get())
-// returns { data: 'a tasty treat', expiry: 1666020818656, _creation: 1666013618656 }
+// returns { data: 'a tasty treat', expiry: 1666020818656, _creation: 1666013618656, _updated: 1666013618656 }
 ```
 
 `Satchel` can be passed the following parameters during instantiation:
@@ -145,13 +145,14 @@ Satchel(
 ```
 At a minimum, `Satchel` requires a `key` to instantiate. During setup, if not provided any further values, `Satchel` will create a `sessionStorage` (default) or `localStorage` entry with a string representation of a default `cargo` object:
 ```javascript
-{ data: null, expiry: null, _creation: number }
+{ data: null, expiry: null, _creation: number, _updated: number }
 ```
 
-`Satchel`'s cargo object contains three properties:
+`Satchel`'s cargo object contains four properties:
   - `data`: can be a number, string, or serializable object †. Arrays need to go inside an object, such as `{ items: [] }`
   - `expiry`: an optional number, representing a future UNIX timestamp in milliseconds
-  - `_creation`: a UNIX creation timestamp in milliseconds (cannot be modified directly) ††
+  - `_creation`: a UNIX timestamp in milliseconds for when the entry was first saved (cannot be modified directly) ††
+  - `_updated`: a UNIX timestamp in milliseconds for when it was last saved (cannot be modified directly) ††
 
 `Satchel` throws a `TypeError` if the `key` is missing or any of these values is the wrong type.
 
@@ -160,16 +161,16 @@ Both the `data` and `expiry` properties default to `null`. You can update and re
 ```javascript
 const taco = new Satchel('taco')
 console.log(taco.get())
-// { data: null, expiry: null, _creation: 1666884532131 }
+// { data: null, expiry: null, _creation: 1666884532131, _updated: 1666884532131 }
 
 taco.set({ data: 'a tasty treat' })
 console.log(taco.get())
-// { data: 'a tasty treat', expiry: null, _creation: 1666884532131 }
+// { data: 'a tasty treat', expiry: null, _creation: 1666884532131, _updated: 1666884537204 }
 ```
 
 > † ⚠️ NOTE: `localStorage` and `sessionStorage` can only hold string values. Any data passed to `Satchel.set()` is run through [`JSON.stringify()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify#description), which has inherent limitations affecting deeply nested objects, circular references, and [very large numbers](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/BigInt).
 
-> †† ☝️ NOTE: The `_creation` property holds a UNIX timestamp in milliseconds recording the moment a key was created — it cannot be modified directly.
+> †† ☝️ NOTE: `Satchel` records these times itself. Saving to an existing key changes `_updated` but not `_creation`, unless you remove the key with [`.bin()`](#bin---booleannull) first.
 
 See also [`Satchel.setKey()`](#satchelsetkey----undefined).
 
@@ -211,9 +212,9 @@ console.log(taco.getKey()) // restaurant.pocket.taco <-- prefixed namespace
 ## Satchel Freshness [↑](#table-of-contents)
 Satchel provides several methods to manage key freshness. By default, [`.get()`](#get---objectfalsenull) will only return values that are fresh by testing freshness with [`.isFresh()`](#isfresh---booleannull) internally. This behavior can be overridden by passing `.get(true)`, which will return values from the store regardless of freshness.
 
-The [`.age()`](#age---objectnull) helper method returns an object of age-related values for a given store key. The returned object includes the properties `age` (milliseconds), which is the age of the current store entry, and a `creation` property, a UNIX timestamp (milliseconds) of its creation date. It also includes an `expiry` property and a `fresh` boolean property indicating the record's current freshness state.
+The [`.age()`](#age---objectnull) helper method returns an object of age-related values for a given store key. The returned object includes the properties `age` (milliseconds), which is the time since the entry was last saved, and the UNIX timestamps (milliseconds) `creation` and `updated`, for when it was first and last saved. It also includes an `expiry` property and a `fresh` boolean property indicating the record's current freshness state.
 
-See also the optional import [`tidyPocket()`](#tidypocket----arraynull), which removes any stale records from a given 'pocket' in a store.
+See also the optional import [`tidyPocket()`](#tidypocket----arraynull), which removes any stale or old records from a given 'pocket' in a store.
 
 ---
 ## Satchel Events [↑](#table-of-contents)
@@ -238,7 +239,7 @@ The event emitted by the above code could look something like this:
 {
   action: 'set',
   key: 'stcl.pocket.taco',
-  newValue: '{"data":"a tasty treat","expiry":null,"_creation":1666013618656}',
+  newValue: '{"data":"a tasty treat","expiry":null,"_creation":1666013618656,"_updated":1666013618656}',
   oldValue: null,
   otherTab: false, // true if the change was made in another tab
   storageArea: 'SessionStorage',
@@ -269,7 +270,7 @@ stop() // stop watching
 These events have the same properties as any other `set` or `bin` event, with `otherTab: true` and the `url` of the page that made the change.
 
 - Only entries saved by `Satchel` under the current `Satchel.stcl` prefix are reported.
-- Browsers only report a change when the stored value is different.
+- Saving the same data again is reported too, as its `_updated` time is new.
 - `tidyPocket()` and `emptyPocket()` arrive as a `bin` event for each entry they remove.
 - `localStorage.clear()` is not reported.
 - `sessionStorage` is not shared between tabs.
@@ -287,12 +288,15 @@ Returns an object of age-related values, or `null` if the key is not found in th
 
 ```javascript
 {
-  age: 704915, // number, milliseconds since the creation of the key in store
-  creation: 1666013618656, // UNIX timestamp (ms) at point of creation
+  age: 704915, // number, milliseconds since the entry was last saved
+  creation: 1666013618656, // UNIX timestamp (ms) for when it was first saved
+  updated: 1666013620112, // UNIX timestamp (ms) for when it was last saved
   expiry: 1666013623656, // UNIX timestamp (ms) for when this key expires
   fresh: false // boolean indicating whether the current key is fresh
 }
 ```
+
+Every save counts, including one that only changes the expiry. Opening an entry with `new Satchel(key)` doesn't. Entries saved before version 0.4.0 don't have an `_updated` time, so until they are next saved, `age` and `updated` use the time they were first saved.
 
 Usage: `console.log(taco.age())`
 
@@ -312,7 +316,7 @@ A successful `bin()` operation emits the following event:
   action: 'bin',
   key: 'stcl.pocket.taco',
   newValue: null,
-  oldValue: '{"data":"a tasty treat","expiry":null,"_creation":1666013618656}',
+  oldValue: '{"data":"a tasty treat","expiry":null,"_creation":1666013618656,"_updated":1666013618656}',
   otherTab: false,
   storageArea: 'SessionStorage',
   url: String(window.location.href)
@@ -325,7 +329,7 @@ A successful `bin()` operation emits the following event:
 If the stored entry is 'fresh', `.get()` returns the stored key object containing the properties:
 - `data` (number|string|object|null)
 - `expiry` (number in milliseconds, or null)
-- `_creation` (UNIX timestamp in milliseconds)
+- `_creation` and `_updated` (UNIX timestamps in milliseconds)
 
 If the entry is not 'fresh', `.get()` returns `false`.
 
@@ -335,7 +339,7 @@ If an entry cannot be found for the current key instance (for example, as the re
 Usage:
 ```javascript
 const taco = new Satchel('taco')
-console.log(taco.get()) // { data: null, expiry: null, _creation: 1666884532131 }
+console.log(taco.get()) // { data: null, expiry: null, _creation: 1666884532131, _updated: 1666884532131 }
 ```
 
 ---
@@ -362,8 +366,8 @@ taco.set({ expiry: Date.now() + _24h })
 {
   action: 'set',
   key: 'stcl.pocket.taco',
-  newValue: '{"data":"a great snack","expiry":null,"_creation":1666013618656}',
-  oldValue: '{"data":"a tasty treat","expiry":null,"_creation":1666013618656}',
+  newValue: '{"data":"a great snack","expiry":null,"_creation":1666013618656,"_updated":1666013685920}',
+  oldValue: '{"data":"a tasty treat","expiry":null,"_creation":1666013618656,"_updated":1666013618656}',
   otherTab: false,
   storageArea: 'SessionStorage',
   url: 'http://localhost:8080'
@@ -462,7 +466,7 @@ Satchel.stcl = 'tacoTruck'
 console.log(getAllPocketKeys(false, 'pocket', Satchel.stcl)) // ['tacoTruck.pocket.taco', ...]
 ```
 ### `tidyPocket() --> Array|null`
-`tidyPocket(local = false, pocket = 'pocket', stcl = 'stcl')`
+`tidyPocket(local = false, pocket = 'pocket', stcl = 'stcl', before)`
 
 Removes expired items from a pocket. Accepts a `boolean` for the storage area (defaulting to `false` for `sessionStorage`, `true` for `localStorage`), a string for the 'pocket' namespace (default is `'pocket'`), and an optional `stcl` `string` if a namespace prefix has been set on `Satchel.stcl`.
 
@@ -472,6 +476,15 @@ Usage:
 ```javascript
 tidyPocket(true, 'myPocket') // example return [2, 5]
 ```
+
+To clear out old entries instead, pass a UNIX timestamp in milliseconds as `before`. This removes the entries last saved before then, whether or not they have expired, and keeps the rest:
+
+```javascript
+const oneWeek = 7 * 24 * 60 * 60 * 1000
+tidyPocket(true, 'myPocket', 'stcl', Date.now() - oneWeek)
+```
+
+This lets you keep recently expired entries to fall back on, and clear out those that never expire. It throws a `TypeError` if `before` is not a number.
 
 ### `emptyPocket() --> Array|null`
 `emptyPocket(local = false, pocket = 'pocket', stcl = 'stcl')`

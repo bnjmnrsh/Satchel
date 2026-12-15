@@ -45,14 +45,16 @@ export type PocketEventDetail = {
  */
 export function emptyPocket(local?: boolean, pocket?: string, stcl?: string): number[] | null;
 /**
- * Removes all expired items from a given 'pocket' namespace.
+ * Removes all expired items from a given 'pocket' namespace. If `before` is given,
+ * removes the items last saved before then instead, whether or not they have expired.
  *
  * @param {boolean} [local=false] Specify sessionStorage (default) or localStorage
  * @param {string} [pocket='pocket'] Namespace prefix, default 'pocket'
  * @param {string} [stcl='stcl'] Satchel prefix, default 'stcl'
+ * @param {number} [before] Timestamp (ms), such as Date.now() minus a week
  * @returns {number[]|null} Tuple of [remainingPocketKeys, remainingKeysInStore], or null if no items were found.
  */
-export function tidyPocket(local?: boolean, pocket?: string, stcl?: string): number[] | null;
+export function tidyPocket(local?: boolean, pocket?: string, stcl?: string, before?: number): number[] | null;
 /**
  * Returns an array of keys for a 'pocket' namespace.
  *

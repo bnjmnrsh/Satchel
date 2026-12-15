@@ -18,15 +18,17 @@
  * @typedef {object} Entry
  * @property {CargoData} data The stored data
  * @property {number|null} expiry Expiry timestamp (ms), or null if it never expires
- * @property {number} _creation Creation timestamp (ms)
+ * @property {number} _creation When it was first saved (ms timestamp)
+ * @property {number} [_updated] When it was last saved (ms timestamp). Missing if saved before version 0.4.0
  */
 
 /**
  * Age and freshness of an entry.
  *
  * @typedef {object} Age
- * @property {number} age Age in milliseconds
- * @property {number} creation Creation timestamp (ms)
+ * @property {number} age Milliseconds since the entry was last saved
+ * @property {number} creation When it was first saved (ms timestamp)
+ * @property {number} updated When it was last saved (ms timestamp)
  * @property {number|null} expiry Expiry timestamp (ms), or null if it never expires
  * @property {boolean} fresh Whether the entry is fresh
  */
@@ -131,9 +133,12 @@ class Satchel {
   age() {
     const store = Satchel.#parse(this.#store.getItem(this.#pocketKey))
     if (!store) return null
+    // Entries from before version 0.4.0 only know when they were first saved
+    const updated = store._updated ?? store._creation
     return {
-      age: Date.now() - store._creation,
+      age: Date.now() - updated,
       creation: store._creation,
+      updated,
       expiry: store.expiry ?? null,
       fresh: this.isFresh() === true
     }
@@ -179,6 +184,7 @@ class Satchel {
     // Check if a key exists in store already
     const oldValue = this.#store.getItem(this.#pocketKey)
     const existing = Satchel.#parse(oldValue)
+    const isChange = data !== undefined || expiry !== undefined
     // Allow data and expiry to be set independently
     data = data === undefined ? (existing?.data ?? null) : data
     expiry = expiry === undefined ? (existing?.expiry ?? null) : expiry
@@ -210,12 +216,16 @@ class Satchel {
       }
     }
 
+    const now = Date.now()
     const temp = {}
     temp.data = data ?? null
     temp.expiry = expiry ?? null
 
     // Don't overwrite existing creation time
-    temp._creation = existing?._creation || Date.now()
+    temp._creation = existing?._creation || now
+    // Opening an entry without changing it, as new Satchel(key) does, isn't an update
+    temp._updated =
+      (!isChange && (existing?._updated ?? existing?._creation)) || now
     // Set storage values
     this.#store.setItem(this.#pocketKey, JSON.stringify(temp))
 

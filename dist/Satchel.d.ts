@@ -28,22 +28,30 @@ export type Entry = {
      */
     expiry: number | null;
     /**
-     * Creation timestamp (ms)
+     * When it was first saved (ms timestamp)
      */
     _creation: number;
+    /**
+     * When it was last saved (ms timestamp). Missing if saved before version 0.4.0
+     */
+    _updated?: number | undefined;
 };
 /**
  * Age and freshness of an entry.
  */
 export type Age = {
     /**
-     * Age in milliseconds
+     * Milliseconds since the entry was last saved
      */
     age: number;
     /**
-     * Creation timestamp (ms)
+     * When it was first saved (ms timestamp)
      */
     creation: number;
+    /**
+     * When it was last saved (ms timestamp)
+     */
+    updated: number;
     /**
      * Expiry timestamp (ms), or null if it never expires
      */
@@ -104,14 +112,16 @@ export type EventDetail = {
  * @typedef {object} Entry
  * @property {CargoData} data The stored data
  * @property {number|null} expiry Expiry timestamp (ms), or null if it never expires
- * @property {number} _creation Creation timestamp (ms)
+ * @property {number} _creation When it was first saved (ms timestamp)
+ * @property {number} [_updated] When it was last saved (ms timestamp). Missing if saved before version 0.4.0
  */
 /**
  * Age and freshness of an entry.
  *
  * @typedef {object} Age
- * @property {number} age Age in milliseconds
- * @property {number} creation Creation timestamp (ms)
+ * @property {number} age Milliseconds since the entry was last saved
+ * @property {number} creation When it was first saved (ms timestamp)
+ * @property {number} updated When it was last saved (ms timestamp)
  * @property {number|null} expiry Expiry timestamp (ms), or null if it never expires
  * @property {boolean} fresh Whether the entry is fresh
  */
