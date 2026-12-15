@@ -38,6 +38,8 @@ Use `npm` to install Satchel from GitHub targeting a specific tag; drop everythi
 ```bash
 npm i https://github.com/bnjmnrsh/Satchel#0.3.1
 ```
+
+TypeScript types are included.
 ---
 ## What is this? [↑](#table-of-contents)
 

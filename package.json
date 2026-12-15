@@ -3,9 +3,10 @@
   "version": "0.3.1",
   "description": "A utility for managing the freshness of namespaced sessionStorage and localStorage entries.",
   "main": "dist/Satchel.min.js",
+  "types": "dist/Satchel.d.ts",
   "type": "module",
   "scripts": {
-    "build": "rollup --config",
+    "build": "rollup --config && tsc -p tsconfig.build.json",
     "watch": "rollup --config --watch",
     "lint": "prettier --check . && eslint . && tsc",
     "test": "node --experimental-vm-modules ./node_modules/.bin/jest --coverage",
