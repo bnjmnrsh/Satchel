@@ -24,7 +24,6 @@ keeps related entries together, and tells your page when one changes.
 - [Example](#example-)
 - [Satchel and Bindle](#satchel-and-bindle-)
 - [Installation](#installation-)
-- [What is this?](#what-is-this-)
 - [How to use](#how-to-use-)
 - [Choosing sessionStorage or localStorage](#choosing-sessionstorage-or-localstorage-)
 - [Pockets & Namespaces](#pockets--namespaces-)
@@ -111,11 +110,6 @@ npm i https://github.com/bnjmnrsh/Satchel#0.3.1
 ```
 
 TypeScript types are included.
-
----
-## What is this? [↑](#table-of-contents)
-
-`Satchel.js` is a library for managing browser `sessionStorage` and `localStorage` entries. It allows developers to set entry expiry times and test a given entry's freshness when retrieving values. It also allows for the namespacing of entries using shared key prefixes called 'pockets'. To help manage pockets, `Satchel.js` ships with `bindle.js`, a small suite of optional imports: `emptyPocket()`, `tidyPocket()` and `getAllPocketKeys()`.
 
 ---
 ## How to use [↑](#table-of-contents)
